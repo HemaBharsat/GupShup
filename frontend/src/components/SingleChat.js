@@ -90,7 +90,9 @@ const SingleChat = ({ fetchAgain, setFetchAgain }) => {
           config
         );
         socket.emit("new message", data);
-        setMessages([...messages, data]);
+        if (selectedChatCompare?._id === selectedChat._id) {
+          setMessages((previous) => [...previous, data]);
+        }
       } catch (error) {
         toast({
           title: "Error Occured!",
@@ -111,6 +113,8 @@ const SingleChat = ({ fetchAgain, setFetchAgain }) => {
     socket.on("typing", () => setIsTyping(true));
     socket.on("stop typing", () => setIsTyping(false));
 
+    const connection = socket;
+    return () => connection.disconnect();
     // eslint-disable-next-line
   }, []);
 
@@ -122,20 +126,24 @@ const SingleChat = ({ fetchAgain, setFetchAgain }) => {
   }, [selectedChat]);
 
   useEffect(() => {
-    socket.on("message recieved", (newMessageRecieved) => {
+    const connection = socket;
+    const receive = (newMessageRecieved) => {
       if (
         !selectedChatCompare || // if chat is not selected or doesn't match current chat
         selectedChatCompare._id !== newMessageRecieved.chat._id
       ) {
         if (!notification.includes(newMessageRecieved)) {
-          setNotification([newMessageRecieved, ...notification]);
+          setNotification((previous) => previous.some((item) => item._id === newMessageRecieved._id)
+            ? previous : [newMessageRecieved, ...previous]);
           setFetchAgain(!fetchAgain);
         }
       } else {
-        setMessages([...messages, newMessageRecieved]);
+        setMessages((previous) => [...previous, newMessageRecieved]);
       }
-    });
-  });
+    };
+    connection.on("message recieved", receive);
+    return () => connection.off("message recieved", receive);
+  }, [notification, fetchAgain, setFetchAgain, setNotification]);
 
   const typingHandler = (e) => {
     setNewMessage(e.target.value);
