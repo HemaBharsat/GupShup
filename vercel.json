@@ -1,0 +1,13 @@
+{
+  "outputDirectory": "frontend/build",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://gupshup-hebn.onrender.com/api/:path*"
+    },
+    {
+      "source": "/chats",
+      "destination": "/index.html"
+    }
+  ]
+}
