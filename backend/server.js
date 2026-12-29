@@ -40,25 +40,9 @@ if (process.env.NODE_ENV === "production") {
 
 // --------------------------deployment------------------------------
 
-app.post("/api/updatePic", (req, res) => {
-  const { pic, user } = req.body;
-  console.log(pic, user.email);
-  const update = async () => {
-    const result = await User.updateOne(
-      {
-        email: user.email,
-      },
-      {
-        $set: {
-          pic: pic,
-        },
-      }
-    );
-    console.log(result);
-    res.status(200).send("updated Image");
-  };
-  update();
-});
+const { protect } = require("./middleware/authMiddleware");
+const updateProfilePhoto = require("./updateProfilePhoto");
+app.post("/api/updatePic", protect, updateProfilePhoto(User));
 
 // Error Handling middlewares
 app.use(notFound);
