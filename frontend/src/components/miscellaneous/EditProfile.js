@@ -25,22 +25,22 @@ const EditModal = ({ user, children }) => {
   const [picLoading, setPicLoading] = useState(false);
 
   const submitHandler = async () => {
-    console.log("uploading", pic);
+    if (!pic || !user?.token) return;
+    setPicLoading(true);
     try {
       const config = {
         headers: {
-          "Content-type": "application/json",
+          Authorization: `Bearer ${user.token}`,
         },
       };
       const { data } = await axios.post(
         "/api/updatePic",
         {
-          user,
           pic,
         },
         config
       );
-      console.log(data);
+
       toast({
         title: "Updated Image",
         status: "success",
@@ -48,29 +48,30 @@ const EditModal = ({ user, children }) => {
         isClosable: true,
         position: "top-right",
       });
-      var loc = localStorage.getItem("userInfo");
+      const loc = localStorage.getItem("userInfo");
       const existing = JSON.parse(loc);
-      console.log("l", existing);
-      existing.pic = pic;
-      console.log(existing);
+
+      if (existing?.token !== user.token) return;
+      existing.pic = data.pic;
+
       localStorage.setItem("userInfo", JSON.stringify(existing));
-      setPicLoading(false);
+      onClose();
     } catch (error) {
       toast({
-        title: "Error Occured!",
-        description: error.response.data.message,
+        title: "Update failed",
+        description: error.response?.data?.message || "Could not update photo",
         status: "error",
         duration: 5000,
         isClosable: true,
         position: "top-right",
       });
+    } finally {
       setPicLoading(false);
     }
   };
 
   const postDetails = (pics) => {
-    setPicLoading(true);
-    console.log("in details");
+    setPic();
     if (pics === undefined) {
       toast({
         title: "Please Select an Image!",
@@ -81,12 +82,13 @@ const EditModal = ({ user, children }) => {
       });
       return;
     }
-    console.log(pics);
+
     if (
       pics.type === "image/jpeg" ||
       pics.type === "image/png" ||
       pics.type === "image/jpg"
     ) {
+      setPicLoading(true);
       const data = new FormData();
       data.append("file", pics);
       data.append("upload_preset", "Chat-App");
@@ -97,12 +99,12 @@ const EditModal = ({ user, children }) => {
       })
         .then((res) => res.json())
         .then((data) => {
-          setPic(data.url.toString());
-          console.log(data.url.toString());
+          setPic(data.secure_url.toString());
+
           setPicLoading(false);
         })
-        .catch((err) => {
-          console.log(err);
+        .catch(() => {
+          toast({ title: "Image upload failed", status: "error" });
           setPicLoading(false);
         });
     } else {
@@ -161,6 +163,7 @@ const EditModal = ({ user, children }) => {
               width="100%"
               style={{ marginTop: 15 }}
               onClick={submitHandler}
+              isDisabled={!pic || !user?.token}
               isLoading={picLoading}
             >
               Upload
