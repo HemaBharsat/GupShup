@@ -1,56 +1,50 @@
-# GupShup
+# GupShup • Real-time group chat
 
-<strong>GupShup</strong> - is a Full Stack Chatting Application. Uses Socket.io for real time communication and stores user details in encrypted format in Mongo DB Database.<br>
+[Open the live app](https://gup-shup-eight.vercel.app) · [Chat component](frontend/src/components/SingleChat.js) · [Express and Socket.IO server](backend/server.js)
 
-## 🤖Tech Stack
-- **Client:** ![React](https://img.shields.io/badge/react-%2320232a.svg?style=for-the-badge&logo=react&logoColor=%2361DAFB) 
-- **Server:** ![NodeJS](https://img.shields.io/badge/node.js-6DA55F?style=for-the-badge&logo=node.js&logoColor=white) ![Express.js](https://img.shields.io/badge/express.js-%23404d59.svg?style=for-the-badge&logo=express&logoColor=%2361DAFB)
-- **Database:** ![MongoDB](https://img.shields.io/badge/MongoDB-%234ea94b.svg?style=for-the-badge&logo=mongodb&logoColor=white)
-
-## Demo
-
-https://gupshup-hebn.onrender.com
+Choose **As Guest**, then **Login** to explore the interface. The demo account is shared. Keep personal information out of it. The free backend can take a minute to wake up.
 
 ![group+notif](https://github.com/HemaBharsat/GupShup/assets/121272688/367b8da0-27a1-4b03-a9ab-b2855067c691)
 
-## 🛠Project Setup
+## How a message travels
 
-Clone the project
+1. React sends the message to the Express API through a Vercel rewrite. MongoDB stores the conversation.
+2. The sender publishes the saved message through Socket.IO on Render. The receiving client updates the current conversation or shows a notification.
+3. The chat component removes the previous listener when its effect reruns. Functional state updates preserve messages that arrive in quick succession.
 
-```bash
-  git clone https://github.com/HemaBharsat/GupShup
+## Engineering decisions
+
+| Problem | Implementation |
+|---|---|
+| A direct visit to /chats must load the React app | [Vercel routes](vercel.json) serve the frontend and forward API calls to Render. |
+| Socket connections originate from a different domain | [Server configuration](backend/server.js) lists the production frontend and local development origins. |
+| Profile edits must belong to the signed-in user | [Photo handler](backend/updateProfilePhoto.js) uses the authenticated account ID and checks the image source. |
+
+## Verify a profile update
+
+```sh
+node --test tests/profile.test.js
 ```
 
-Go to the project directory
+These unit tests use a model stub. They cover account selection, missing accounts, image URLs and failed writes. They do not exercise a live database or verify the JWT middleware.
 
-Install dependencies
+## Local development
 
-```bash
-  npm install
+Use Node.js 22 and a development MongoDB database. Set MONGO_URI, JWT_SECRET and PORT=5000 in a local, untracked .env file at the repository root.
+
+```sh
+npm install
+npm install --legacy-peer-deps --prefix frontend
+npm start
+# In a second terminal at the repository root
+npm start --prefix frontend
 ```
 
-```bash
-  cd frontend/
-  npm install
-```
+The React development proxy points at port 5000. For local-only messaging, set ENDPOINT in SingleChat.js to http://localhost:5000 before starting the client. The checked-in socket endpoint points to Render. Image uploads require a configured Cloudinary preset.
 
-Start the server
+## Interface gallery
 
-```bash
-  npm run start
-```
-
-Start the Client
-
-```bash
-  //open now terminal
-  cd frontend
-  npm start
-```
-
-# 📱Features
-
-### Authenticaton
+### Authentication
 ![login](https://github.com/HemaBharsat/GupShup/assets/121272688/09f148f3-88c7-452d-a435-339e7aff36bc)
 ![signup](https://github.com/HemaBharsat/GupShup/assets/121272688/008c9ebf-902e-4562-aa7f-934e500fc080)
 
